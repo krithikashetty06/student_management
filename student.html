@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block title %}Students — EduPulse Student Management{% endblock %}
+{% block topbar_title %}Students{% endblock %}
+{% block topbar_subtitle %}Search, filter, enroll, and manage student records{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <h2 class="section-heading">Student Directory</h2>
+        <p class="section-subheading">Manage enrolled students, academic programs, and status updates.</p>
+    </div>
+    <div class="page-actions">
+        <button id="export-csv-btn" type="button" class="btn btn-secondary">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Export CSV</span>
+        </button>
+        <button id="open-add-modal-btn" type="button" class="btn btn-primary">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add Student</span>
+        </button>
+    </div>
+</div>
+
+<!-- Search and Filters -->
+<section class="card filter-card" aria-label="Search and Filter Students">
+    <div class="filter-grid">
+        <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+                id="search-input"
+                type="search"
+                class="form-input search-input"
+                placeholder="Search by Student ID, name, email, or phone..."
+                autocomplete="off"
+                aria-label="Search students"
+            >
+        </div>
+
+        <select id="filter-course" class="form-select" aria-label="Filter by course">
+            <option value="">All Courses</option>
+        </select>
+
+        <select id="filter-semester" class="form-select" aria-label="Filter by semester">
+            <option value="">All Semesters</option>
+        </select>
+
+        <select id="filter-status" class="form-select" aria-label="Filter by status">
+            <option value="">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+        </select>
+
+        <select id="sort-select" class="form-select" aria-label="Sort students">
+            <option value="created_at:desc">Sort: Recently Added</option>
+            <option value="name:asc">Sort: Name (A–Z)</option>
+            <option value="name:desc">Sort: Name (Z–A)</option>
+            <option value="enrollment_date:desc">Sort: Enrollment (Newest)</option>
+            <option value="enrollment_date:asc">Sort: Enrollment (Oldest)</option>
+        </select>
+
+        <button id="clear-filters-btn" type="button" class="btn btn-ghost">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+            <span>Clear</span>
+        </button>
+    </div>
+</section>
+
+<!-- Student Records Table -->
+<section class="card">
+    <div class="table-responsive">
+        <table class="data-table" id="students-table">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>
+                        <button type="button" class="th-sort-btn" data-sort="name" title="Sort by name">
+                            <span>Name</span>
+                            <svg class="sort-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="7 15 12 20 17 15"></polyline>
+                                <polyline points="7 9 12 4 17 9"></polyline>
+                            </svg>
+                        </button>
+                    </th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Course</th>
+                    <th>Semester</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="students-tbody">
+                <tr>
+                    <td colspan="8" class="table-empty">Loading student records...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination Bar -->
+    <div class="pagination-bar" id="pagination-bar">
+        <div class="pagination-info-wrap">
+            <span id="pagination-summary" class="pagination-summary">Showing 0–0 of 0 students</span>
+            <label class="page-size-label">
+                <span>Rows:</span>
+                <select id="page-size-select" class="form-select form-select-sm" aria-label="Rows per page">
+                    <option value="6" selected>6</option>
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                </select>
+            </label>
+        </div>
+        <div id="pagination-controls" class="pagination-controls" role="navigation" aria-label="Pagination"></div>
+    </div>
+</section>
+{% endblock %}
+
+{% block modals %}
+<!-- Add / Edit Student Modal -->
+<div id="student-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="student-modal-title" hidden>
+    <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+            <div>
+                <h3 id="student-modal-title" class="modal-title">Add New Student</h3>
+                <p id="student-modal-subtitle" class="modal-subtitle">Enter student details below. Fields marked with * are required.</p>
+            </div>
+            <button id="student-modal-close" type="button" class="icon-btn" aria-label="Close dialog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <form id="student-form" novalidate>
+            <div class="modal-body">
+                <input type="hidden" id="student-pk" value="">
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="field-student-id" class="form-label">Student ID</label>
+                        <input id="field-student-id" type="text" class="form-input input-readonly" value="Auto-generated on save" readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-status" class="form-label">Status <span class="required">*</span></label>
+                        <select id="field-status" name="status" class="form-select" required>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                        <span class="field-error" data-error-for="status"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-name" class="form-label">Full Name <span class="required">*</span></label>
+                        <input id="field-name" name="name" type="text" class="form-input" placeholder="e.g. Sophia Martinez" required maxlength="100">
+                        <span class="field-error" data-error-for="name"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-email" class="form-label">Email Address <span class="required">*</span></label>
+                        <input id="field-email" name="email" type="email" class="form-input" placeholder="e.g. sophia@university.edu" required maxlength="150">
+                        <span class="field-error" data-error-for="email"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-phone" class="form-label">Phone Number <span class="required">*</span></label>
+                        <input id="field-phone" name="phone" type="tel" class="form-input" placeholder="e.g. +1 (555) 234-5678" required maxlength="25">
+                        <span class="field-error" data-error-for="phone"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-gender" class="form-label">Gender <span class="required">*</span></label>
+                        <select id="field-gender" name="gender" class="form-select" required>
+                            <option value="">Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error" data-error-for="gender"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-dob" class="form-label">Date of Birth <span class="required">*</span></label>
+                        <input id="field-dob" name="dob" type="date" class="form-input" required>
+                        <span class="field-error" data-error-for="dob"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-enrollment-date" class="form-label">Enrollment Date <span class="required">*</span></label>
+                        <input id="field-enrollment-date" name="enrollment_date" type="date" class="form-input" required>
+                        <span class="field-error" data-error-for="enrollment_date"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-course" class="form-label">Course / Department <span class="required">*</span></label>
+                        <select id="field-course" name="course" class="form-select" required>
+                            <option value="">Select course</option>
+                            <option value="Computer Science">Computer Science</option>
+                            <option value="Data Science">Data Science</option>
+                            <option value="Information Technology">Information Technology</option>
+                            <option value="Business Administration">Business Administration</option>
+                            <option value="Electrical Engineering">Electrical Engineering</option>
+                            <option value="Mechanical Engineering">Mechanical Engineering</option>
+                            <option value="Psychology">Psychology</option>
+                            <option value="Biotechnology">Biotechnology</option>
+                        </select>
+                        <span class="field-error" data-error-for="course"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="field-semester" class="form-label">Semester <span class="required">*</span></label>
+                        <select id="field-semester" name="semester" class="form-select" required>
+                            <option value="">Select semester</option>
+                            <option value="Semester 1">Semester 1</option>
+                            <option value="Semester 2">Semester 2</option>
+                            <option value="Semester 3">Semester 3</option>
+                            <option value="Semester 4">Semester 4</option>
+                            <option value="Semester 5">Semester 5</option>
+                            <option value="Semester 6">Semester 6</option>
+                            <option value="Semester 7">Semester 7</option>
+                            <option value="Semester 8">Semester 8</option>
+                        </select>
+                        <span class="field-error" data-error-for="semester"></span>
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <label for="field-address" class="form-label">Address</label>
+                        <textarea id="field-address" name="address" class="form-textarea" rows="2" placeholder="Street address, city, state" maxlength="300"></textarea>
+                        <span class="field-error" data-error-for="address"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="student-modal-cancel" type="button" class="btn btn-secondary">Cancel</button>
+                <button id="student-submit-btn" type="submit" class="btn btn-primary">Save Student</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" hidden>
+    <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+            <div class="delete-header-wrap">
+                <div class="delete-icon-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="delete-modal-title" class="modal-title">Delete Student</h3>
+                    <p class="modal-subtitle">This action cannot be undone.</p>
+                </div>
+            </div>
+            <button id="delete-modal-close" type="button" class="icon-btn" aria-label="Close dialog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <p class="delete-confirm-text">
+                Are you sure you want to permanently remove <strong id="delete-student-name"></strong>
+                (<span id="delete-student-id" class="mono-id"></span>) from the database?
+            </p>
+        </div>
+
+        <div class="modal-footer">
+            <button id="delete-cancel-btn" type="button" class="btn btn-secondary">Cancel</button>
+            <button id="delete-confirm-btn" type="button" class="btn btn-danger">Delete Student</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

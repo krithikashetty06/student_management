@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — EduPulse Student Management{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+{% block topbar_subtitle %}Overview of enrolled students, status, and courses{% endblock %}
+
+{% block content %}
+<div class="page-header-row">
+    <div>
+        <h2 class="section-heading">Academic Overview</h2>
+        <p class="section-subheading">Real-time enrollment metrics synced with the student directory.</p>
+    </div>
+    <div class="page-actions">
+        <a href="/students" class="btn btn-secondary">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Manage Students</span>
+        </a>
+        <a href="/students?action=add" class="btn btn-primary">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add Student</span>
+        </a>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<section class="stats-grid" aria-label="Student Statistics">
+    <article class="stat-card">
+        <div class="stat-card-top">
+            <div>
+                <span class="stat-label">Total Students</span>
+                <div id="stat-total-students" class="stat-value">0</div>
+            </div>
+            <div class="stat-icon stat-icon-indigo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="stat-footer">
+            <span class="stat-meta">All registered records</span>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-card-top">
+            <div>
+                <span class="stat-label">Active Students</span>
+                <div id="stat-active-students" class="stat-value">0</div>
+            </div>
+            <div class="stat-icon stat-icon-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+            </div>
+        </div>
+        <div class="stat-footer">
+            <span id="stat-active-rate" class="stat-meta">Currently enrolled</span>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-card-top">
+            <div>
+                <span class="stat-label">Inactive Students</span>
+                <div id="stat-inactive-students" class="stat-value">0</div>
+            </div>
+            <div class="stat-icon stat-icon-amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+            </div>
+        </div>
+        <div class="stat-footer">
+            <span class="stat-meta">On leave or graduated</span>
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <div class="stat-card-top">
+            <div>
+                <span class="stat-label">Total Courses</span>
+                <div id="stat-total-courses" class="stat-value">0</div>
+            </div>
+            <div class="stat-icon stat-icon-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+            </div>
+        </div>
+        <div class="stat-footer">
+            <span class="stat-meta">Active departments</span>
+        </div>
+    </article>
+</section>
+
+<!-- Recently Added Students -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h3 class="card-title">Recently Added Students</h3>
+            <p class="card-subtitle">Latest student enrollments recorded in the system</p>
+        </div>
+        <div class="card-header-actions">
+            <button id="refresh-dashboard-btn" type="button" class="btn btn-ghost btn-sm" title="Refresh statistics">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Refresh</span>
+            </button>
+            <a href="/students" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Semester</th>
+                    <th>Enrollment Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="recent-students-tbody">
+                <tr>
+                    <td colspan="6" class="table-empty">Loading recent students...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
